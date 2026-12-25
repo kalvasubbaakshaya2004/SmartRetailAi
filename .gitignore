@@ -1,0 +1,44 @@
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local SQLite database files
+store.db
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# IDE and editor configuration
+.vscode/
+.idea/
+*.swp
+*.swo
+.github/modernize/
+
+# Logs, backups, and temporary files
+*.log
+*.tmp
+*.bak
+instance/
+tmp/
+Thumbs.db
+.DS_Store

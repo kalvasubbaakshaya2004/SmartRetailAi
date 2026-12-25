@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Product — SmartRetailAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<header class="navbar">
+    <div class="navbar-inner">
+        <a href="{{ url_for('dashboard') }}" class="brand">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+                    <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+                </svg>
+            </span>
+            <span class="brand-text">
+                <span class="brand-name">SmartRetailAI</span>
+                <span class="brand-tagline">Food Waste &amp; Expiry Monitor</span>
+            </span>
+        </a>
+
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            Back to Dashboard
+        </a>
+    </div>
+</header>
+
+<main class="container">
+    <div class="form-wrapper">
+        <div class="form-card">
+
+            <div class="form-header">
+                <span class="form-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                        <line x1="12" y1="8" x2="12" y2="16"></line>
+                        <line x1="8" y1="12" x2="16" y2="12"></line>
+                    </svg>
+                </span>
+                <h1>Add Product</h1>
+                <p>Enter product details to start tracking stock and expiry urgency.</p>
+            </div>
+
+            {% if errors %}
+                <div class="error-box" role="alert">
+                    <ul>
+                        {% for error in errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('add_product') }}" class="product-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <div class="field-group">
+                    <label for="name">Product Name</label>
+                    <input id="name" type="text" name="name" maxlength="100" placeholder="e.g., Fresh Whole Milk" value="{{ form_data.get('name', '') }}" required>
+                </div>
+
+                <div class="field-row">
+                    <div class="field-group">
+                        <label for="stock">Stock Quantity</label>
+                        <input id="stock" type="number" name="stock" min="0" max="1000000" step="1" placeholder="e.g., 50" value="{{ form_data.get('stock', '') }}" required>
+                        <span class="field-hint">Whole number (0 or higher)</span>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="price">Price (₹)</label>
+                        <input id="price" type="number" name="price" min="0.01" max="10000000" step="0.01" placeholder="e.g., 45.00" value="{{ form_data.get('price', '') }}" required>
+                        <span class="field-hint">Unit price in INR</span>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label for="expiry_date">Expiry Date</label>
+                    <input id="expiry_date" type="date" name="expiry_date" value="{{ form_data.get('expiry_date', '') }}" required>
+                    <div id="riskPreview" class="risk-preview" aria-live="polite">
+                        <span class="field-hint">Select a date to preview expiry risk classification.</span>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary btn-lg">Add Product</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</main>
+
+<footer class="footer">
+    SmartRetailAI &middot; Supporting UN SDG 12.3 (Food Waste Reduction) &middot; Built by Akshaya Kalva Subba
+</footer>
+
+<script>
+    (function () {
+        var expiryInput = document.getElementById("expiry_date");
+        var preview = document.getElementById("riskPreview");
+
+        function updatePreview() {
+            var val = expiryInput.value;
+            if (!val) {
+                preview.innerHTML = '<span class="field-hint">Select a date to preview expiry risk classification.</span>';
+                return;
+            }
+            var parts = val.split("-");
+            if (parts.length !== 3) {
+                return;
+            }
+            var now = new Date();
+            var todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+            var expUtc = Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            var days = Math.round((expUtc - todayUtc) / 86400000);
+
+            var level, note;
+            if (days < 0) {
+                level = "expired";
+                var abs = Math.abs(days);
+                note = abs + " day" + (abs === 1 ? "" : "s") + " past expiry";
+            } else if (days <= 2) {
+                level = "high";
+                note = days === 0 ? "Expires today" : "Expires in " + days + " day" + (days === 1 ? "" : "s");
+            } else if (days <= 7) {
+                level = "medium";
+                note = "Expires in " + days + " days";
+            } else {
+                level = "low";
+                note = "Expires in " + days + " days";
+            }
+
+            var label = level.charAt(0).toUpperCase() + level.slice(1);
+            preview.innerHTML =
+                '<span class="badge badge-' + level + '">' +
+                '<span class="dot dot-' + level + '"></span>' +
+                label + '</span> <span>' + note + '</span>';
+        }
+
+        expiryInput.addEventListener("input", updatePreview);
+        expiryInput.addEventListener("change", updatePreview);
+        updatePreview();
+    })();
+</script>
+
+</body>
+
+</html>
